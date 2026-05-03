@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Albarán Extractor</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ffffff;
+    --text: #1a1a1a;
+    --accent: #000000;
+    --border: #e5e5e5;
+    --radius: 8px;
+    --success: #28a745;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    display: flex;
+    justify-content: center;
+    padding: 40px 20px;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 500px;
+    display: flex;
+    flex-direction: column;
+    gap: 30px;
+  }
+
+  header { text-align: center; }
+  h1 { font-size: 20px; font-weight: 600; letter-spacing: -0.5px; }
+
+  #drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 80px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    position: relative;
+  }
+  #drop-zone:hover { border-color: var(--accent); background: #fafafa; }
+  #drop-zone input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+  
+  .btn-upload {
+    background: var(--accent);
+    color: white;
+    padding: 12px 24px;
+    border-radius: var(--radius);
+    font-weight: 600;
+    display: inline-block;
+    margin-top: 15px;
+  }
+
+  /* Estilos del Popup / Toast */
+  #toast {
+    visibility: hidden;
+    min-width: 250px;
+    background-color: var(--success);
+    color: #fff;
+    text-align: center;
+    border-radius: var(--radius);
+    padding: 16px;
+    position: fixed;
+    z-index: 1;
+    top: 30px;
+    font-weight: 600;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+
+  #toast.show {
+    visibility: visible;
+    animation: fadein 0.5s, fadeout 0.5s 2.5s;
+  }
+
+  @keyframes fadein { from {top: 0; opacity: 0;} to {top: 30px; opacity: 1;} }
+  @keyframes fadeout { from {top: 30px; opacity: 1;} to {top: 0; opacity: 0;} }
+
+  .status { font-size: 13px; color: #888; text-align: center; margin-top: 10px; }
+  .download-area { text-align: center; margin-top: 10px; }
+  .btn-download { color: var(--accent); text-decoration: none; font-size: 14px; font-weight: 600; border-bottom: 1px solid;}
+</style>
+</head>
+<body>
+
+<div id="toast">¡Extracción completada con éxito! ✓</div>
+
+<div class="container">
+  <header>
+    <h1>Subir Albarán</h1>
+  </header>
+
+  <div id="drop-zone">
+    <input type="file" id="file-input" accept="image/*" />
+    <div style="font-size: 40px;">📸</div>
+    <div class="btn-upload">Subir foto</div>
+    <p style="margin-top: 15px; font-size: 13px; color: #888;">Los datos se guardarán automáticamente</p>
+  </div>
+
+  <div id="status" class="status"></div>
+  <div id="download-link" class="download-area"></div>
+</div>
+
+<script>
+  const fileInput = document.getElementById('file-input');
+  const status = document.getElementById('status');
+  const toast = document.getElementById('toast');
+  const downloadLink = document.getElementById('download-link');
+
+  fileInput.addEventListener('change', async () => {
+    if (!fileInput.files[0]) return;
+    
+    const file = fileInput.files[0];
+    status.textContent = `Procesando ${file.name}...`;
+    downloadLink.innerHTML = '';
+
+    const formData = new FormData();
+    formData.append('file', file);
+
+    try {
+      const resp = await fetch('/analyze', { method: 'POST', body: formData });
+      if (!resp.ok) throw new Error("Error");
+      
+      status.textContent = "";
+      showToast();
+      
+      // Mostrar enlace de descarga por si quieren bajar el CSV acumulado
+      downloadLink.innerHTML = `<a href="/export" class="btn-download">Descargar registro (CSV)</a>`;
+      
+    } catch (err) {
+      status.textContent = "Error al subir la imagen.";
+      console.error(err);
+    }
+  });
+
+  function showToast() {
+    toast.className = "show";
+    setTimeout(() => { toast.className = toast.className.replace("show", ""); }, 3000);
+  }
+</script>
+
+</body>
+</html>
